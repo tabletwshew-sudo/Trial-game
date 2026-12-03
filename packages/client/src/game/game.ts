@@ -108,7 +108,7 @@ export function gameScreen(net: Net, _you: UserView, found: MatchFoundView, onEx
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(70, 1, 0.3, 9000);
     const sky = buildSky(scene, q.shadows, q.shadowSize);
-    const post = new Post(renderer, scene, camera, { bloom: q.bloom, fxaa: q.fxaa, direct: q.direct });
+    const post = new Post(renderer, scene, camera, { bloom: q.bloom, fxaa: q.fxaa, direct: q.direct, ink: q.ink });
     const island = buildIsland(world, q);
     scene.add(island.group);
     const ship = buildDropship();

@@ -23,7 +23,7 @@ export function buildSky(scene: THREE.Scene, shadows: boolean, shadowSize = 2048
         void main(){
           vec3 d = normalize(vDir);
           float h = d.y;
-          vec3 zenith = vec3(0.018, 0.11, 0.52), mid = vec3(0.08, 0.30, 0.86);
+          vec3 zenith = vec3(0.012, 0.075, 0.46), mid = vec3(0.07, 0.28, 0.84);
           vec3 c = mix(DZ_HAZE, mid, smoothstep(0.0, 0.16, h));
           c = mix(c, zenith, smoothstep(0.18, 0.9, h));
           // below the horizon: the haze over the sea
@@ -77,6 +77,7 @@ export function buildSky(scene: THREE.Scene, shadows: boolean, shadowSize = 2048
         gl_FragColor = vec4(dzFog(shade * 1.08, vWorld), 1.0);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
+        gl_FragColor.a = 0.0; // soft for the ink pass
       }`,
   });
   const puff = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), cloudMat, CLOUDS * PUFFS);
@@ -108,9 +109,9 @@ export function buildSky(scene: THREE.Scene, shadows: boolean, shadowSize = 2048
 
   // light: cool sky fill, warm sun. The hemisphere's ground colour is a green bounce, so shade reads
   // cool and fresh rather than brown.
-  const hemi = new THREE.HemisphereLight('#cfe5ff', '#9fb59a', 1.28);
+  const hemi = new THREE.HemisphereLight('#bcd8ff', '#9cb88f', 1.2);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight('#fff0cf', 2.85);
+  const sun = new THREE.DirectionalLight('#ffe9c2', 3.05);
   sun.castShadow = shadows;
   if (shadows) {
     sun.shadow.mapSize.set(shadowSize, shadowSize);

@@ -16,21 +16,23 @@ export interface Quality {
   shadows: boolean; shadowSize: number; treeRange: number; bushes: boolean; pixelRatio: number; grass: number;
   /** Post pipeline: bloom and FXAA, or `direct` (no post at all, the canvas's own anti-aliasing). */
   bloom: boolean; fxaa: boolean; direct: boolean;
+  /** Ambient occlusion and outlines from the depth buffer (post pipeline only). */
+  ink: boolean;
   /** Softer (more expensive) shadow filtering. */
   softShadows: boolean;
   /** Birds, butterflies, drifting pollen. */
   life: boolean;
 }
 export const QUALITY: Record<'low' | 'medium' | 'high', Quality> = {
-  low: { shadows: false, shadowSize: 1024, treeRange: 560, bushes: false, pixelRatio: 1, grass: 2500, bloom: false, fxaa: false, direct: true, softShadows: false, life: false },
-  medium: { shadows: true, shadowSize: 1024, treeRange: 950, bushes: true, pixelRatio: 1.1, grass: 6000, bloom: true, fxaa: true, direct: false, softShadows: false, life: true },
-  high: { shadows: true, shadowSize: 2048, treeRange: 1400, bushes: true, pixelRatio: 1.5, grass: 10000, bloom: true, fxaa: true, direct: false, softShadows: true, life: true },
+  low: { shadows: false, shadowSize: 1024, treeRange: 560, bushes: false, pixelRatio: 1, grass: 2500, bloom: false, fxaa: false, direct: true, ink: false, softShadows: false, life: false },
+  medium: { shadows: true, shadowSize: 1024, treeRange: 950, bushes: true, pixelRatio: 1.1, grass: 6000, bloom: true, fxaa: true, direct: false, ink: true, softShadows: false, life: true },
+  high: { shadows: true, shadowSize: 2048, treeRange: 1400, bushes: true, pixelRatio: 1.5, grass: 10000, bloom: true, fxaa: true, direct: false, ink: true, softShadows: true, life: true },
 };
 
 const C = (hex: string) => new THREE.Color(hex);
 const COL = {
   deep: C('#1d7fd0'), shallow: C('#d9c98f'), sand: C('#eedfaa'), grassA: C('#5cb646'), grassB: C('#3f9a3b'), grassC: C('#93c95a'), dry: C('#a9b25c'), lush: C('#2f8a3a'),
-  high: C('#7fa456'), rock: C('#8f8779'), rockDark: C('#6f6a61'), snow: C('#f6faff'), dirt: C('#b89b68'),
+  high: C('#7fa456'), rock: C('#9a8b78'), rockDark: C('#6b6372'), snow: C('#f6faff'), dirt: C('#b89b68'),
   pave: C('#b8b3a6'), yard: C('#a69c8d'), field: C('#cfae5e'), fieldB: C('#9fbf4f'), quarry: C('#bca78a'), camp: C('#a98d5f'),
   autumn: C('#c9973f'), autumnB: C('#b8742f'), redrock: C('#c46a3e'), redrockB: C('#a9502f'),
 };

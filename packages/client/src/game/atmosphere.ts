@@ -51,6 +51,7 @@ let installed = false;
 export function installAtmosphere() {
   if (installed) return;
   installed = true;
+  installToonRim();
   const C = THREE.ShaderChunk as unknown as Record<string, string>;
   C.fog_pars_vertex = `#ifdef USE_FOG\n varying vec3 vFogWorld;\n#endif`;
   // world position from view space: undo the view rotation and translation
@@ -61,3 +62,25 @@ export function installAtmosphere() {
 
 /** The scene's fog object: only switches fog on for materials (the numbers live in the shader). */
 export function sceneFog() { return new THREE.Fog(HAZE, 1, 2); }
+
+let rimInstalled = false;
+/**
+ * A soft sky-blue rim on every toon-shaded thing: walls, trunks, rocks, props and characters
+ * catch a little light along their silhouettes, which lifts them off the background. Only steep
+ * surfaces get it (flat ground seen at a low angle would otherwise glow all over), and edges
+ * facing up catch more than those facing down.
+ */
+export function installToonRim() {
+  if (rimInstalled) return;
+  rimInstalled = true;
+  const lib = THREE.ShaderLib.toon as { fragmentShader: string };
+  lib.fragmentShader = lib.fragmentShader.replace('#include <opaque_fragment>', `
+  {
+    vec3 dzUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+    float dzUpDot = dot(geometryNormal, dzUp);
+    float dzFres = pow(1.0 - clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0), 3.0);
+    float dzSide = 1.0 - abs(dzUpDot);
+    outgoingLight += diffuseColor.rgb * vec3(0.6, 0.76, 1.0) * dzFres * dzSide * (0.3 + 0.4 * clamp(dzUpDot * 0.5 + 0.5, 0.0, 1.0));
+  }
+  #include <opaque_fragment>`);
+}

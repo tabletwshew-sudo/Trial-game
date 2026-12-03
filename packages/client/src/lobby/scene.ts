@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { Character } from './character';
 import { part, toon } from './toon';
+import { Post, inkSoft } from '../game/post';
+import { pickQuality } from '../game/quality';
+import { installToonRim } from '../game/atmosphere';
 
 /** Slots: leader centre, others fanned out slightly behind. */
 const SLOTS = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(-1.5, 0, -0.6), new THREE.Vector3(1.5, 0, -0.6), new THREE.Vector3(-2.9, 0, -1.3)];
@@ -22,6 +25,7 @@ export class LobbyScene {
   private camYawTarget = 0;
   private spin = 0;
   focusYou = false;
+  private post: Post;
   onFrame?: () => void;
 
   constructor(private host: HTMLElement) {
@@ -33,6 +37,11 @@ export class LobbyScene {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     host.appendChild(this.renderer.domElement);
+    // the same finish as a match (bloom, ink outlines and occlusion, the colour grade), except on Low
+    const q = pickQuality();
+    installToonRim();
+    this.post = new Post(this.renderer, this.scene, this.camera, { bloom: !q.direct, fxaa: !q.direct, direct: q.direct, ink: q.ink });
+    if (q.direct) this.renderer.toneMapping = THREE.NeutralToneMapping;
 
     this.buildSky();
     this.buildLights();
@@ -62,7 +71,8 @@ export class LobbyScene {
             c = mix(c, top, smoothstep(0.25, 0.9, h));
             float s = max(dot(vDir, sun), 0.0);
             c += vec3(1.0,0.85,0.6) * pow(s, 64.0) * 1.2 + vec3(1.0,0.7,0.4) * pow(s, 6.0) * 0.25;
-            gl_FragColor = vec4(c, 1.0);
+            // these colours were tuned shown raw; the finish pass now colour-manages them, so deepen to match
+            gl_FragColor = vec4(pow(c, vec3(1.7)), 1.0);
           }`,
       }),
     );
@@ -94,9 +104,9 @@ export class LobbyScene {
     const rock = part(new THREE.ConeGeometry(5.4, 5, 10, 3), '#8a6a52');
     rock.rotation.x = Math.PI; rock.position.y = -3.0;
     // a round stone stage: a raised dais with a darker kerb and a glowing gold inlay
-    const dais = part(new THREE.CylinderGeometry(2.35, 2.5, 0.22, 48), '#d9d2c3');
+    const dais = part(new THREE.CylinderGeometry(2.35, 2.5, 0.22, 48), '#e6d8bd');
     dais.position.y = 0.11;
-    const kerb = part(new THREE.CylinderGeometry(2.62, 2.7, 0.12, 48), '#9a9284', false);
+    const kerb = part(new THREE.CylinderGeometry(2.62, 2.7, 0.12, 48), '#8c7f6c', false);
     kerb.position.y = 0.06;
     const inlay = new THREE.Mesh(new THREE.RingGeometry(1.75, 1.9, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd23f').multiplyScalar(1.4), transparent: true, opacity: 0.9 }));
     inlay.rotation.x = -Math.PI / 2; inlay.position.y = 0.225;
@@ -116,16 +126,16 @@ export class LobbyScene {
     // grass round the stage: clumps of tapered blades (like the island's), and a few flowers
     const blades: number[] = [], bcol: number[] = [];
     const flowerColors = ['#ffffff', '#ffe066', '#ff8fab', '#a0c4ff'];
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < 420; i++) {
       const a = Math.random() * Math.PI * 2, r = 2.85 + Math.random() * 2.3;
       const cx = Math.cos(a) * r, cz = Math.sin(a) * r;
       for (let b = 0; b < 6; b++) {
-        const ba = Math.random() * Math.PI * 2, h = 0.22 + Math.random() * 0.22, w = 0.03;
+        const ba = Math.random() * Math.PI * 2, h = 0.24 + Math.random() * 0.24, w = 0.045;
         const lean = 0.05 + Math.random() * 0.1, ox = cx + Math.cos(ba) * 0.05, oz = cz + Math.sin(ba) * 0.05;
         const px = -Math.sin(ba) * w, pz = Math.cos(ba) * w;
         blades.push(ox - px, 0, oz - pz, ox + px, 0, oz + pz, ox + Math.cos(ba) * lean, h, oz + Math.sin(ba) * lean);
         const g = 0.75 + Math.random() * 0.25;
-        bcol.push(0.04 * g, 0.2 * g, 0.03 * g, 0.04 * g, 0.2 * g, 0.03 * g, 0.22, 0.55, 0.1);
+        bcol.push(0.05 * g, 0.22 * g, 0.08 * g, 0.05 * g, 0.22 * g, 0.08 * g, 0.42 * g, 0.72 * g, 0.16);
       }
       if (i % 9 === 0) {
         const f = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), toon(flowerColors[i % 4], 0.15));
@@ -138,7 +148,7 @@ export class LobbyScene {
     bg.setAttribute('color', new THREE.Float32BufferAttribute(bcol, 3));
     bg.computeVertexNormals();
     for (let i = 0; i < bg.attributes.normal.count; i++) bg.attributes.normal.setXYZ(i, 0, 1, 0); // lit like the ground they grow from
-    this.scene.add(new THREE.Mesh(bg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+    this.scene.add(new THREE.Mesh(bg, inkSoft(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }))));
     // a couple of props: supply crate and a tree
     const crate = part(new THREE.BoxGeometry(0.9, 0.9, 0.9), '#c98b4a');
     crate.position.set(3.4, 0.45, -2.2); crate.rotation.y = 0.5;
@@ -242,6 +252,7 @@ export class LobbyScene {
   private resize() {
     const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight;
     this.renderer.setSize(w, h);
+    this.post.setSize(w, h, this.renderer.getPixelRatio());
     this.camera.aspect = w / h;
     // keep the whole party framed on narrow screens
     this.camera.fov = w / h < 1.2 ? 48 : 32;
@@ -271,9 +282,9 @@ export class LobbyScene {
     this.camera.position.lerp(camPos, dt * 3);
     this.camera.lookAt(this.camFocus);
 
-    this.renderer.render(this.scene, this.camera);
+    this.post.render(dt);
     this.onFrame?.();
   }
 
-  dispose() { this.renderer.setAnimationLoop(null); this.renderer.dispose(); this.renderer.domElement.remove(); }
+  dispose() { this.renderer.setAnimationLoop(null); this.post.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
 }

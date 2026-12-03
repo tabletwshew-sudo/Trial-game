@@ -1,3 +1,4 @@
+import { inkSoft } from './post';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { biomeAt, fbm, hash2, layoutAt, poiAt, roadEdgeDist, surfaceAt, terrainAt, type World } from '@dropzone/shared';
@@ -46,7 +47,7 @@ function tuftGeo(blades: number, spread = 1) {
     const at = (t: number) => [cx + Math.cos(a) * lean * t * t, h * t, cz + Math.sin(a) * lean * t * t];
     const [m, u, tp] = [at(0.5), at(0.84), at(1)];
     // dark, cool roots and sunlit tips: a deep, lush look
-    const C = { base: [0.62, 0.72, 0.66], mid: [0.98, 1.04, 0.92], up: [1.12, 1.14, 0.94], tip: [1.22, 1.2, 0.9] };
+    const C = { base: [0.46, 0.6, 0.6], mid: [0.92, 1.0, 0.88], up: [1.16, 1.15, 0.86], tip: [1.34, 1.26, 0.78] };
     const nl = Math.hypot(Math.cos(a) * 0.25, 1);
     const n = [Math.cos(a) * 0.25 / nl, 1 / nl, Math.sin(a) * 0.25 / nl];
     const v = (x: number, y: number, z: number, c: number[]) => { pos.push(x, y, z); col.push(...c); nor.push(...n); hgt.push(y / h); };
@@ -109,6 +110,7 @@ const DRIFT = ['#ffd84d', '#ff8fc8', '#a77bff', '#fff6e8'].map((c) => new THREE.
 const ROWS = ['#e0559a', '#f6cf4f', '#9a78ec', '#f2724f', '#fbf7ef'].map((c) => new THREE.Color(c));
 
 /** Tufts for the grass ring around you, and a sparser far ring of bigger clumps beyond it. */
+const hsl = { h: 0, s: 0, l: 0 };
 const nearR = { value: 30 }, noInner = { value: 0 }, farR = { value: 60 };
 
 export class Grass {
@@ -123,17 +125,17 @@ export class Grass {
   private readonly farMax: number;
 
   constructor(private w: World, scene: THREE.Object3D, private max: number) {
-    this.mesh = new THREE.InstancedMesh(tuftGeo(11), grassMaterial(nearR, noInner, 'n'), max);
+    this.mesh = new THREE.InstancedMesh(tuftGeo(11), inkSoft(grassMaterial(nearR, noInner, 'n')), max);
     this.mesh.frustumCulled = false; this.mesh.count = 0;
     // the far ring: fewer blades per clump, scaled up, out to about twice the distance
     this.farMax = Math.round(max * 0.45);
-    this.far = new THREE.InstancedMesh(tuftGeo(5, 1.4), grassMaterial(farR, nearR, 'f'), Math.max(1, this.farMax));
+    this.far = new THREE.InstancedMesh(tuftGeo(5, 1.4), inkSoft(grassMaterial(farR, nearR, 'f')), Math.max(1, this.farMax));
     this.far.frustumCulled = false; this.far.count = 0;
     // a little flower: a ring of petals round a yellow middle, on top of a stem-high clump
     const petals: THREE.BufferGeometry[] = [];
     for (let k = 0; k < 5; k++) petals.push(new THREE.SphereGeometry(0.036, 5, 3).scale(1, 0.4, 1.6).translate(0, 0, 0.045).rotateY((k / 5) * Math.PI * 2));
     const fGeo = mergeGeometries(petals).translate(0, 0.36, 0);
-    const fMat = addWind(new THREE.MeshLambertMaterial({ color: '#ffffff' }), 0.16, 0);
+    const fMat = inkSoft(addWind(new THREE.MeshLambertMaterial({ color: '#ffffff' }), 0.16, 0));
     // wildflowers grow in drifts, so there can be a lot of them
     this.flowers = new THREE.InstancedMesh(fGeo, fMat, Math.ceil(max / 2.5));
     this.flowers.frustumCulled = false; this.flowers.count = 0;
@@ -161,6 +163,9 @@ export class Grass {
     const field = poi?.kind === 'farm' && !poi.minor;
     col.multiplyScalar(field ? 1.12 : 1.02);
     col.offsetHSL((hash2(i, j, 19) - 0.5) * 0.035, (hash2(i, j, 20) - 0.5) * 0.14, (hash2(i, j, 21) - 0.5) * 0.07);
+    // dull ground colours make grey-sage grass: lift them toward a healthy saturation (vivid ones stay put)
+    col.getHSL(hsl);
+    if (hsl.s < 0.5) col.setHSL(hsl.h, hsl.s + (0.5 - hsl.s) * 0.6, hsl.l);
     // knee-high in fields, a soft ankle-high carpet elsewhere (a little longer in lush patches)
     const k = (field ? 1.45 : 1.0) + hash2(i, j, 14) * 0.4 + patch * 0.55;
     return { h, k, patch, field, bio };

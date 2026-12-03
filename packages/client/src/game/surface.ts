@@ -122,7 +122,13 @@ const TERRAIN_FRAG = /* glsl */ `
   float slope = 1.0 - vDzWN.y;
   float rock = smoothstep(0.22, 0.42, slope);
   // broad patches: sun-dried and lush grass
-  c *= 0.9 + 0.2 * n1;
+  // broad meadow patches you can read from the air: sun-bleached, lush and deep
+  // (fbm sits around 0.5, so stretch it to get patches with edges)
+  float n0 = clamp((texture2D(dzNoise, p * 0.0016).r - 0.5) * 3.6 + 0.5, 0.0, 1.0);
+  float m1 = clamp((n1 - 0.5) * 2.6 + 0.5, 0.0, 1.0);
+  c *= 0.8 + 0.4 * m1;
+  c = mix(c, c * vec3(1.22, 1.1, 0.66), smoothstep(0.55, 0.85, n0) * 0.75 * green);
+  c = mix(c, c * vec3(0.66, 0.84, 0.8), smoothstep(0.45, 0.15, n0) * 0.7 * green);
   c = mix(c, c * vec3(1.14, 1.06, 0.74), smoothstep(0.55, 0.78, n2) * 0.55 * green);
   c = mix(c, c * vec3(0.82, 0.95, 0.86), smoothstep(0.45, 0.25, n2) * 0.45 * green);
   // close-up grain (clumps, pebbles)
